@@ -16,3 +16,6 @@ class ResearchAgent(BaseAgent):
     def build_prompt(self):
         planner_response = self.memory.get("planner")
         return RESEARCH_PROMPT.format(planner_output=planner_response)
+
+    def get_agent_name(self):
+        return "researcher"

@@ -16,3 +16,6 @@ class WriterAgent(BaseAgent):
     def build_prompt(self):
         research_response = self.memory.get("research")
         return WRITER_PROMPT.format(research_output=research_response)
+
+    def get_agent_name(self):
+        return "writer"

@@ -14,11 +14,16 @@ from memory.conversation_memory import ConversationMemory
 from services.gemini_service import GeminiService
 from orchestrator.agent_orchestrator import AgentOrchestrator
 from knowledge.knowledge_base import KnowledgeBase
+from routing.workflow_router import WorkflowRouter
+from routing.workflow_registry import WorkflowRegistry
+
 
 def main() -> None:
     gemini_service = GeminiService()
     conversation_memory = ConversationMemory()
     knowledge_base = KnowledgeBase("data/career_knowledge.json")
+    workflow_registry = WorkflowRegistry()
+    workflow_router = WorkflowRouter(gemini_service, workflow_registry)
     while(True):
         print("="*30)
         print("Welcome to the AI Career Coach!")
@@ -44,7 +49,14 @@ def main() -> None:
         orchestrator.register(writer)
         orchestrator.register(reviewer)
 
-        final_response = orchestrator.execute()
+        decision = workflow_router.route(user_query)
+        decision.display()
+        workflow = workflow_registry.get_workflow(decision.workflow)
+
+        for index, agent in enumerate(workflow, start=1):
+            print(f"Step {index} : {agent.title()} Agent")
+
+        final_response = orchestrator.execute(workflow)
         print("="*30)
         print("Final Career Roadmap:")
         print("="*30)

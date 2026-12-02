@@ -16,3 +16,6 @@ class ReviewerAgent(BaseAgent):
     def build_prompt(self):
         writer_response = self.memory.get("writer")
         return REVIEWER_PROMPT.format(roadmap=writer_response)
+
+    def get_agent_name(self):
+        return "reviewer"

@@ -37,7 +37,7 @@ class WorkflowRegistry:
         """
         return workflow_name.lower() in self.workflows
 
-    def available_workflows(self) -> List[str]:
+    def get_available_workflows(self) -> List[str]:
         """
         Return all registered workflow names
         """

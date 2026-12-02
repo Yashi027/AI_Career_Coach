@@ -5,6 +5,8 @@ Agent Orchestrator for managing and coordinating different AI agents.
 from typing import List
 from agents.base_agent import BaseAgent
 from memory.shared_memory import SharedMemory
+from models.agent_response import AgentResponse
+from typing import Dict
 
 
 class AgentOrchestrator:
@@ -16,6 +18,7 @@ class AgentOrchestrator:
         self.agents = []
         self.memory = memory
         self.conversation_memory = conversation_memory
+        self._agents : Dict[str, BaseAgent] = {}
 
     def register(self, agent: BaseAgent) -> None:
         """
@@ -23,14 +26,21 @@ class AgentOrchestrator:
         Args: 
             agent (BaseAgent): The agent to be registered.
         """
-        self.agents.append(agent)
+        self._agents[agent.get_agent_name().lower()] = agent
 
-    def execute(self):
+    def execute(self, workflow: List[str]) -> AgentResponse:
+        """
+        Execute the selected workflow
+        """
         print("\n Executing agents in sequence...")
-        for agent in self.agents:
-            print(f"\n Executing {agent.get_agent_name()}...")
-            response = agent.execute()
-            print(f"{response.agent_name} completed successfully")
+        final_response = None
+        for step, agent_name in enumerate(workflow, start=1):
+            agent = self._agents.get(agent_name.lower())
+            if agent is None:
+                raise ValueError(f"Agent {agent_name} is not registered.")
+            print(f"\n Step {step}: Executing agent {agent_name}...")
+            final_response = agent.execute()
+            print(f"{agent.get_agent_name()} completed successfully")
 
-        print("Workflow completed!")
-        return self.memory.get("reviewer")  
+        print("Workflow completed...")
+        return final_response
