@@ -61,6 +61,7 @@ def main() -> None:
         print("Final Career Roadmap:")
         print("="*30)
         print(final_response.output)
+        orchestrator.display_execution_summary()
         conversation_memory.display()
 
 if __name__ == "__main__":

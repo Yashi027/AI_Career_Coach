@@ -1,5 +1,12 @@
 """
 Agent Orchestrator for managing and coordinating different AI agents.
+
+Responsibilities:
+- Register and manage AI agents
+- Execute selected workflow
+- Retry failed agents
+- Track execution status and errors
+- Return the final response
 """
 
 from typing import List
@@ -7,6 +14,8 @@ from agents.base_agent import BaseAgent
 from memory.shared_memory import SharedMemory
 from models.agent_response import AgentResponse
 from typing import Dict
+from models.agent_execution_results import AgentExecutionResult
+import time
 
 
 class AgentOrchestrator:
@@ -21,6 +30,7 @@ class AgentOrchestrator:
         self.memory = memory
         self.conversation_memory = conversation_memory
         self._agents : Dict[str, BaseAgent] = {}
+        self._execution_results: List[AgentExecutionResult] = []
 
     def register(self, agent: BaseAgent) -> None:
         """
@@ -35,6 +45,9 @@ class AgentOrchestrator:
         Execute the selected workflow
         """
         print("\n Executing agents in sequence...")
+
+        self._execution_results.clear()
+
         final_response = None
         for step, agent_name in enumerate(workflow, start=1):
             agent = self._agents.get(agent_name.lower())
@@ -51,16 +64,54 @@ class AgentOrchestrator:
         """
         Execute the selected workflow with retry mechanism.
         """
-
+        start_time = time.time()
         for attempt in range(1, self.MAX_RETRIES+1):
             try:
                 print(f"Attempt: {attempt}")
                 response = agent.execute()
+                execution_time = time.perf_counter() - start_time
+                self._execution_results.append(
+                    AgentExecutionResult(
+                        agent_name = agent.get_agent_name(),
+                        status = "Success",
+                        attempts = attempt,
+                        execution_time = execution_time
+                    )
+                )
                 print(f"\nSuccess")
                 return response
             except Exception as e:
+                lastException = e
                 print(f"Attempt {attempt} failed...")
-                print(e)
-                if attempt == self.MAX_RETRIES:
-                    raise RuntimeError(f"{agent.get_agent_name()} failed after {self.MAX_RETRIES} attempts.") from e
-                print("Retrying...")
+                if attempt < self.MAX_RETRIES:
+                    print("Retrying...")
+
+        execution_time = time.perf_counter() - start_time   
+        self._execution_results.append(
+            AgentExecutionResult(
+                agent_name = agent.get_agent_name(),
+                status = "Failed",
+                attempts = self.MAX_RETRIES,
+                execution_time = execution_time,
+                error_message = str(lastException)
+            )
+        )   
+
+        raise RuntimeError(
+            f"{agent.get_agent_name()}"
+            f"after {self.MAX_RETRIES} attempts"
+        )   from lastException
+
+    def get_execution_results(self) -> List[AgentExecutionResult]:
+        """
+        Return execution result
+        """
+        return self._execution_results
+
+    def display_execution_summary(self) -> None:
+        """
+        Display execution summary
+        """
+        print("=========Agent Execution Summary=========")
+        for result in self._execution_results:
+            result.display()
