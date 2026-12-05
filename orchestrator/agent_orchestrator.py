@@ -31,6 +31,9 @@ class AgentOrchestrator:
         self.conversation_memory = conversation_memory
         self._agents : Dict[str, BaseAgent] = {}
         self._execution_results: List[AgentExecutionResult] = []
+        self._approval_required_agents = {
+            "reviewer"
+        }
 
     def register(self, agent: BaseAgent) -> None:
         """
@@ -54,6 +57,23 @@ class AgentOrchestrator:
             if agent is None:
                 raise ValueError(f"Agent {agent_name} is not registered.")
             print(f"\n Step {step}: Executing agent {agent_name}...")
+
+            if agent_name.lower() in self._approval_required_agents:
+                approved = self._request_human_approval(agent)
+                if not approved:
+                    print(f"{agent.get_agent_name()} agent execution cancelled")
+                    self._execution_results.append(
+                    AgentExecutionResult(
+                        agent_name = agent.get_agent_name(),
+                        status = "SKIPPED",
+                        attempts = 0,
+                        execution_time = 0,
+                        error_message = "Execution rejected by the user"
+                    )
+                )
+
+                print("\nWorkflow stopped by the user...")
+                    
             final_response = self.execute_with_retry(agent)
             print(f"{agent.get_agent_name()} completed successfully")
 
@@ -82,7 +102,7 @@ class AgentOrchestrator:
                 return response
             except Exception as e:
                 lastException = e
-                print(f"Attempt {attempt} failed...")
+                print(f"Attempt {attempt} failed... {e}")
                 if attempt < self.MAX_RETRIES:
                     print("Retrying...")
 
@@ -101,6 +121,23 @@ class AgentOrchestrator:
             f"{agent.get_agent_name()}"
             f"after {self.MAX_RETRIES} attempts"
         )   from lastException
+
+    def _request_human_approval(self, agent: BaseAgent) -> bool:
+        """
+        Ask the user for for a approval before execution of a critial AI agent
+        Returns 
+            true if approved
+            false otherwise
+        """
+        print("========= Human Approval =========")
+        print(f"{agent.get_agent_name()} Agent requires manual approval")
+        while True:
+            choice = input("Approve Execution ? (Y/N) : ").strip().lower()
+            if choice == "y":
+                return True
+            if choice == "n":
+                return False
+            print("Invalid input. Please enter Y or N")
 
     def get_execution_results(self) -> List[AgentExecutionResult]:
         """

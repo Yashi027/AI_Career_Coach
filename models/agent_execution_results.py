@@ -11,6 +11,8 @@ Responsibilities:
 """
 from typing import Optional
 from dataclasses import dataclass
+
+@dataclass
 class AgentExecutionResult:
     """
     Stores the execution details of an AI agent.
