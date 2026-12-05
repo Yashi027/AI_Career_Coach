@@ -33,3 +33,4 @@ class AgentExecutionResult:
         print(f"Execution Time: {self.execution_time:.2f} seconds")
         if self.error_message:
             print(f"Error Message: {self.error_message}")
+        print("="*40)

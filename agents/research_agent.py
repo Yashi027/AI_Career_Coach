@@ -7,9 +7,6 @@ from agents.base_agent import BaseAgent
 from prompts.researcher_prompt import RESEARCH_PROMPT
 
 class ResearchAgent(BaseAgent):
-    def get_agent_name(self):
-        return "Research Agent"
-
     def get_memory_key(self):
         return "research"
 

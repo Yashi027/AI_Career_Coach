@@ -14,8 +14,13 @@ from typing import Dict, List
 class WorkflowRegistry:
     "Stores and manage all workflows"
     def __init__(self):
-        self.workflows: Dict[str, List[str]] = {
-            "roadmap": ["planner", "researcher", "writer", "reviewer"],
+        self.workflows: Dict[str, List[str | List[str]]] = {
+            "roadmap": 
+            ["planner", 
+             ["researcher", "project", "certification"], 
+             "writer", 
+             "reviewer"
+             ],
             "certification": ["researcher", "writer"],
             "project": ["researcher","writer"],
             "review": ["reviewer"]

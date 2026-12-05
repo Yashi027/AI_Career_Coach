@@ -8,7 +8,7 @@ from prompts.planner_prompt import PLANNER_PROMPT
 
 class PlannerAgent(BaseAgent):
     def get_agent_name(self):
-        return "Planner Agent"
+        return "planner"
 
     def get_memory_key(self):
         return "planner"
@@ -16,6 +16,3 @@ class PlannerAgent(BaseAgent):
     def build_prompt(self):
         user_query = self.memory.get("user_query")
         return PLANNER_PROMPT.format(user_query=user_query)
-
-    def get_agent_name(self):
-        return "planner"

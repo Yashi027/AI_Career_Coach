@@ -15,6 +15,7 @@ from memory.shared_memory import SharedMemory
 from models.agent_response import AgentResponse
 from typing import Dict
 from models.agent_execution_results import AgentExecutionResult
+from concurrent.futures import ThreadPoolExecutor
 import time
 
 
@@ -53,29 +54,34 @@ class AgentOrchestrator:
 
         final_response = None
         for step, agent_name in enumerate(workflow, start=1):
-            agent = self._agents.get(agent_name.lower())
-            if agent is None:
-                raise ValueError(f"Agent {agent_name} is not registered.")
-            print(f"\n Step {step}: Executing agent {agent_name}...")
+            if isinstance(agent_name, list):
+                parallel_response = self._execute_parallel(agent_name)
+                if parallel_response:
+                    final_response = parallel_response[-1]
+            else:
+                agent = self._agents.get(agent_name.lower())
+                if agent is None:
+                    raise ValueError(f"Agent {agent_name} is not registered.")
+                print(f"\n Step {step}: Executing agent {agent_name}...")
 
-            if agent_name.lower() in self._approval_required_agents:
-                approved = self._request_human_approval(agent)
-                if not approved:
-                    print(f"{agent.get_agent_name()} agent execution cancelled")
-                    self._execution_results.append(
-                    AgentExecutionResult(
-                        agent_name = agent.get_agent_name(),
-                        status = "SKIPPED",
-                        attempts = 0,
-                        execution_time = 0,
-                        error_message = "Execution rejected by the user"
+                if agent_name.lower() in self._approval_required_agents:
+                    approved = self._request_human_approval(agent)
+                    if not approved:
+                        print(f"{agent.get_agent_name()} agent execution cancelled")
+                        self._execution_results.append(
+                        AgentExecutionResult(
+                            agent_name = agent.get_agent_name(),
+                            status = "SKIPPED",
+                            attempts = 0,
+                            execution_time = 0,
+                            error_message = "Execution rejected by the user"
+                        )
                     )
-                )
 
-                print("\nWorkflow stopped by the user...")
-                    
-            final_response = self.execute_with_retry(agent)
-            print(f"{agent.get_agent_name()} completed successfully")
+                    print("\nWorkflow stopped by the user...")
+                        
+                final_response = self.execute_with_retry(agent)
+                print(f"{agent.get_agent_name()} completed successfully")
 
         print("Workflow completed...")
         return final_response
@@ -138,6 +144,24 @@ class AgentOrchestrator:
             if choice == "n":
                 return False
             print("Invalid input. Please enter Y or N")
+
+    def _execute_parallel(self, agent_names: List[str]) :
+        print("Executing Parallel Agents...")
+
+        with ThreadPoolExecutor(
+            max_workers=len(agent_names)
+        ) as ex:
+            futures = []
+            for agent_name in agent_names:
+                agent = self._agents[agent_name.lower()]
+                futures.append(
+                    ex.submit(self.execute_with_retry, agent)
+                )
+
+            responses = []
+            for future in futures:
+                responses.append(future.result())
+        return responses
 
     def get_execution_results(self) -> List[AgentExecutionResult]:
         """

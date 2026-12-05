@@ -7,9 +7,6 @@ from agents.base_agent import BaseAgent
 from prompts.writer_prompt import WRITER_PROMPT
 
 class WriterAgent(BaseAgent):
-    def get_agent_name(self):
-        return "Writer Agent"
-
     def get_memory_key(self):
         return "writer"
 

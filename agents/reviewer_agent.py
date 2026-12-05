@@ -7,9 +7,6 @@ from agents.base_agent import BaseAgent
 from prompts.reviewer_prompt import REVIEWER_PROMPT
 
 class ReviewerAgent(BaseAgent):
-    def get_agent_name(self):
-        return "Reviewer Agent"
-
     def get_memory_key(self):
         return "reviewer"
 
